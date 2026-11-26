@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corne Playground</title>
+<style>
+:root {
+  --bg: #f5f4f0; --panel: #ffffff; --text: #1c1c1f; --muted: #6d6d73; --line: #e2dfd8;
+  --accent: #2f6fdb; --accent-soft: #dce7fb; --ok: #1d9a52; --ok-soft: #dcf3e5;
+  --bad: #d43f3f; --bad-soft: #fbe0e0; --mod: #b87412; --mod-soft: #fbedd6;
+  --key: #fbfbf9; --key-edge: #d3cfc6; --key-text: #2a2a2e;
+  --pinky: #efe7fb; --ring: #e2eefb; --middle: #e2f5e8; --index: #fdf0df; --thumb: #efefef;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131315; --panel: #1b1b1e; --text: #ececef; --muted: #9a9aa3; --line: #2c2c32;
+    --accent: #6ea1ff; --accent-soft: #1d3157; --ok: #4ccb84; --ok-soft: #173a27;
+    --bad: #ff6b6b; --bad-soft: #4a2222; --mod: #f0b44c; --mod-soft: #46361a;
+    --key: #25252a; --key-edge: #3a3a42; --key-text: #e6e6ea;
+    --pinky: #2d2640; --ring: #1f3049; --middle: #1f3a2a; --index: #3f2f1c; --thumb: #2a2a2f;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+button, select, input, textarea { font: inherit; color: inherit; }
+h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+.muted { color: var(--muted); }
+kbd { font-family: var(--mono); font-size: 12px; border: 1px solid var(--line); border-bottom-width: 2px;
+  border-radius: 4px; padding: 0 5px; background: var(--key); }
+
+header.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between;
+  padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.settings { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 13px; color: var(--muted); }
+.settings select { margin-left: 6px; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); }
+.settings .chk { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 20px; padding: 20px 24px 40px; max-width: 1280px; margin: 0 auto; }
+.lessons { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 16px; align-self: start; }
+.lessons .grp { font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin: 14px 10px 4px; font-weight: 600; }
+.lessons .grp:first-child { margin-top: 0; }
+.lessons button { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left;
+  border: 0; background: none; padding: 7px 10px; border-radius: 8px; cursor: pointer; }
+.lessons button:hover { background: var(--panel); }
+.lessons button.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.lessons .best { font-size: 11px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+
+main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+
+.statbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; }
+.lesson-title { display: flex; flex-direction: column; }
+.lesson-title #lessonName { font-weight: 650; font-size: 17px; }
+.lesson-title #lessonDesc { font-size: 13px; font-family: var(--mono); }
+.stats { display: flex; gap: 22px; }
+.stats div, .res-stats div { display: flex; flex-direction: column; align-items: flex-end; }
+.stats b { font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stats span, .res-stats span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.progress { height: 3px; background: var(--line); border-radius: 2px; margin: 14px 0 16px; overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+
+.text { position: relative; font-family: var(--mono); font-size: 25px; line-height: 1.75; white-space: pre-wrap;
+  word-break: break-word; height: calc(1.75em * 4 + 4px); overflow: hidden; color: var(--muted); }
+.tk { border-radius: 3px; }
+.tk.ok { color: var(--text); }
+.tk.fixed { color: var(--mod); }
+.tk.err { color: var(--bad); background: var(--bad-soft); }
+.tk.err.sp { text-decoration: underline wavy var(--bad); }
+.tk.cur { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.tk.cur.now-err { background: var(--bad-soft); color: var(--bad); box-shadow: inset 0 -3px 0 var(--bad); animation: shake 0.18s; }
+.tk.chip { display: inline-block; font-size: 0.62em; line-height: 1.5; padding: 0 0.45em; margin: 0 0.12em;
+  border: 1px solid currentColor; border-radius: 5px; vertical-align: 0.25em; }
+.tk.chip.cur { box-shadow: none; border-width: 2px; }
+@keyframes shake { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+.tk.cur.now-err { display: inline-block; }
+
+.hint { margin-top: 12px; min-height: 22px; font-size: 14px; color: var(--muted); }
+.hint b { color: var(--text); font-weight: 600; }
+.hint .big { font-family: var(--mono); color: var(--accent); font-weight: 700; padding: 0 4px; background: var(--accent-soft); border-radius: 4px; }
+
+.result { padding: 4px 0; }
+.result h3 { margin: 0 0 12px; font-size: 18px; }
+.res-stats { display: flex; gap: 32px; margin-bottom: 12px; }
+.res-stats div { align-items: flex-start; }
+.res-stats b { font-size: 34px; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.res-miss { margin-bottom: 14px; color: var(--muted); }
+.res-miss code { font-family: var(--mono); color: var(--bad); background: var(--bad-soft); padding: 0 5px; border-radius: 4px; }
+.newbest { color: var(--ok); font-weight: 600; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button.primary, button.plain { border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--bg); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button.primary kbd { background: transparent; border-color: rgba(255,255,255,0.5); color: #fff; }
+button.link { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; font-size: 13px; }
+
+.custom textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px; background: var(--bg); font-family: var(--mono); font-size: 14px; margin-bottom: 10px; }
+.custom .muted { font-size: 13px; }
+
+.free { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; white-space: normal; color: var(--text); display: flex; flex-direction: column; gap: 6px; height: calc(25px * 1.75 * 4 + 4px); justify-content: center; }
+.free-key { font-family: var(--mono); font-size: 54px; line-height: 1; color: var(--accent); font-weight: 700; }
+.free-info { font-size: 16px; }
+.free .muted { font-size: 13px; }
+
+.boardhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+.tabs { display: flex; gap: 4px; background: var(--bg); padding: 3px; border-radius: 9px; border: 1px solid var(--line); }
+.tabs button { border: 0; background: none; padding: 4px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--muted); }
+.tabs button.active { background: var(--panel); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,0.12); }
+.tabs button.need { color: var(--accent); }
+.layer-note { font-size: 13px; color: var(--muted); }
+
+.board { position: relative; width: 100%; --fs: 14px; }
+.key { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center;
+  background: var(--key); border: 1px solid var(--key-edge); border-bottom-width: 3px; border-radius: 9px;
+  color: var(--key-text); font-size: var(--fs); font-weight: 600; user-select: none; cursor: default;
+  transition: background 0.12s, border-color 0.12s; }
+.key .lab { pointer-events: none; padding: 0 2px; line-height: 1.1; }
+.key.small { font-size: calc(var(--fs) * 0.68); letter-spacing: 0.02em; }
+.board.fingers .key.f-pinky { background: var(--pinky); }
+.board.fingers .key.f-ring { background: var(--ring); }
+.board.fingers .key.f-middle { background: var(--middle); }
+.board.fingers .key.f-index { background: var(--index); }
+.board.fingers .key.f-thumb { background: var(--thumb); }
+.key.trans { color: var(--muted); opacity: 0.45; font-weight: 500; }
+.key.none { opacity: 0.35; }
+.key.held { border-style: dashed; border-color: var(--mod); color: var(--mod); }
+#board .key.heat { background: color-mix(in srgb, var(--bad) var(--heat), var(--key)); }
+#board .key.mod { background: var(--mod-soft); border-color: var(--mod); color: var(--mod); opacity: 1; }
+#board .key.target { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1;
+  box-shadow: 0 0 0 3px var(--accent-soft); z-index: 2; }
+#board .key.fl-ok { animation: flok 0.28s; }
+#board .key.fl-bad { animation: flbad 0.4s; }
+@keyframes flok { from { background: var(--ok); border-color: var(--ok); color: #fff; } }
+@keyframes flbad { from { background: var(--bad); border-color: var(--bad); color: #fff; } }
+.free-mode .key { cursor: pointer; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--key-edge); display: inline-block; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.weak { display: flex; flex-wrap: wrap; gap: 8px; }
+.weak .wk { display: flex; flex-direction: column; align-items: center; min-width: 62px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--bg); }
+.weak .wk b { font-family: var(--mono); font-size: 18px; }
+.weak .wk span { font-size: 11px; color: var(--muted); white-space: nowrap; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+td, th { text-align: left; padding: 5px 4px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.reset { margin-top: 12px; }
+footer { font-size: 12.5px; color: var(--muted); line-height: 1.6; padding: 0 4px; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; padding: 16px; }
+  header.top { padding: 14px 16px; }
+  .lessons { position: static; flex-direction: row; flex-wrap: wrap; }
+  .lessons .grp { width: 100%; margin: 6px 4px 0; }
+  .grid2 { grid-template-columns: 1fr; }
+  .text { font-size: 19px; }
+  .stats { gap: 14px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Corne playground</h1>
+    <p class="sub">Typing practice for the hand-wired low-profile Corne (layout from KEYMAP.txt)</p>
+  </div>
+  <div class="settings">
+    <label>Mistakes
+      <select id="setMode">
+        <option value="stop">Wait for the right key</option>
+        <option value="flow">Keep going (Bksp fixes)</option>
+      </select>
+    </label>
+    <label>Length
+      <select id="setLen">
+        <option value="short">Short</option>
+        <option value="normal">Normal</option>
+        <option value="long">Long</option>
+      </select>
+    </label>
+    <label class="chk"><input type="checkbox" id="setFingers"> Finger colours</label>
+    <label class="chk"><input type="checkbox" id="setHeat"> Heat map</label>
+  </div>
+</header>
+
+<div class="layout">
+  <nav id="lessons" class="lessons" aria-label="Lessons"></nav>
+  <main>
+    <section class="panel">
+      <div class="statbar">
+        <div class="lesson-title">
+          <span id="lessonName"></span>
+          <span id="lessonDesc" class="muted"></span>
+        </div>
+        <div class="stats">
+          <div><b id="sWpm">0</b><span>wpm</span></div>
+          <div><b id="sAcc">100%</b><span>accuracy</span></div>
+          <div><b id="sTime">0:00</b><span>time</span></div>
+        </div>
+      </div>
+      <div class="progress"><div id="prog"></div></div>
+      <div id="text" class="text"></div>
+      <div id="custom" class="custom" hidden>
+        <textarea id="customText" placeholder="Paste any text: an email, some code, a paragraph from a book..."></textarea>
+        <div class="row">
+          <button id="customGo" class="primary">Practice this text</button>
+          <span class="muted">Characters the Corne can't type are skipped. New lines become Enter.</span>
+        </div>
+      </div>
+      <div id="result" class="result" hidden></div>
+      <div id="hint" class="hint"></div>
+    </section>
+
+    <section class="panel">
+      <div class="boardhead">
+        <div class="tabs" id="tabs"></div>
+        <div class="layer-note" id="layerNote"></div>
+      </div>
+      <div id="board" class="board"></div>
+      <div class="legend">
+        <span><i class="sw" style="background:var(--accent);border-color:var(--accent)"></i>Next key</span>
+        <span><i class="sw" style="background:var(--mod-soft);border-color:var(--mod)"></i>Hold this</span>
+        <span><i class="sw" style="background:var(--ok);border-color:var(--ok)"></i>Correct</span>
+        <span><i class="sw" style="background:var(--bad);border-color:var(--bad)"></i>Wrong key</span>
+        <span><i class="sw" style="border-style:dashed;border-color:var(--mod)"></i>Layer key being held</span>
+        <span id="fingerLegend"><i class="sw" style="background:var(--pinky)"></i>pinky
+          <i class="sw" style="background:var(--ring)"></i>ring
+          <i class="sw" style="background:var(--middle)"></i>middle
+          <i class="sw" style="background:var(--index)"></i>index</span>
+      </div>
+    </section>
+
+    <section class="grid2">
+      <div class="panel">
+        <h2>Weakest keys</h2>
+        <div id="weak" class="weak"></div>
+      </div>
+      <div class="panel">
+        <h2>Recent drills</h2>
+        <div id="history"></div>
+        <button id="reset" class="plain reset">Reset all stats</button>
+      </div>
+    </section>
+
+    <footer>
+      <kbd>Esc</kbd> starts a new drill. LOWER and RAISE send nothing to the computer, so the trainer can't see you
+      hold them: it only checks the character that comes out, and lights up the layer key you should be holding.
+      Cmd, Ctrl and Alt shortcuts are ignored. Stats are saved in this browser only.
+    </footer>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+
+/* ---------- Layout (KEYMAP.txt) ---------- */
+// 42 positions: rows 0-2 x 12 columns (left outer .. right outer), then 6 thumbs:
+// 36 GUI, 37 LOWER, 38 Space | 39 Enter, 40 RAISE, 41 Alt
+const T = null, N = '---';
+const BASE = ['Tab','Q','W','E','R','T', 'Y','U','I','O','P','Bksp',
+  'Ctrl','A','S','D','F','G', 'H','J','K','L',';',"'",
+  'Shift','Z','X','C','V','B', 'N','M',',','.','/','Esc',
+  'GUI','LOWER','Space', 'Enter','RAISE','Alt'];
+const LOWER = ['Tab','1','2','3','4','5', '6','7','8','9','0','Bksp',
+  'Ctrl',T,T,T,T,T, '←','↓','↑','→',T,T,
+  'Shift',T,T,T,T,T, 'Home','PgDn','PgUp','End',T,T,
+  T,'LOWER',T, T,'ADJUST',T];
+const RAISE = ['Tab','!','@','#','$','%', '^','&','*','(',')','Bksp',
+  'Ctrl',T,T,T,T,T, '-','=','[',']','\\','`',
+  'Shift',T,T,T,T,T, '_','+','{','}','|','~',
+  T,'ADJUST',T, T,'RAISE',T];
+const ADJUST = ['BOOT','BT0','BT1','BT2','BT3','BT4', N,N,N,N,N,'BOOT',
+  'BTCLR',N,N,N,N,N, 'USB','BLE',N,N,N,N,
+  'RESET',N,N,N,N,N, N,N,N,N,N,'RESET',
+  'UNLCK','LOWER',N, N,'RAISE',N];
+const LAYERS = { base: BASE, lower: LOWER, raise: RAISE, adjust: ADJUST };
+const LAYER_NAMES = { base: 'Base', lower: 'LOWER', raise: 'RAISE', adjust: 'ADJUST' };
+const LAYER_NOTES = {
+  base: 'No thumb key held',
+  lower: 'Hold LOWER (left middle thumb): numbers + navigation',
+  raise: 'Hold RAISE (right middle thumb): symbols',
+  adjust: 'Hold LOWER + RAISE: Bluetooth and system',
+};
+const HELD = { lower: [37], raise: [40], adjust: [37, 40] };
+const SPECIAL_INFO = {
+  BOOT: 'puts that half into the bootloader (a USB drive appears, to copy a .uf2)',
+  RESET: 'restarts that half', BTCLR: 'forgets the computer in the current Bluetooth slot',
+  USB: 'sends keys over the USB cable', BLE: 'sends keys over Bluetooth',
+  UNLCK: 'unlocks ZMK Studio to edit the keymap live',
+  BT0: 'Bluetooth slot 0', BT1: 'Bluetooth slot 1', BT2: 'Bluetooth slot 2', BT3: 'Bluetooth slot 3', BT4: 'Bluetooth slot 4',
+  GUI: 'Cmd on a Mac', Ctrl: 'Control modifier', Shift: 'Shift modifier', Alt: 'Option on a Mac',
+  LOWER: 'hold for numbers + navigation', RAISE: 'hold for symbols', ADJUST: 'with the other layer key held: ADJUST layer',
+};
+
+const NAMED = { Tab: 'Tab', Bksp: 'Backspace', Esc: 'Escape', Space: ' ', Enter: 'Enter',
+  '←': 'ArrowLeft', '↓': 'ArrowDown', '↑': 'ArrowUp', '→': 'ArrowRight',
+  Home: 'Home', End: 'End', PgUp: 'PageUp', PgDn: 'PageDown' };
+const SHIFTED = { ';': ':', "'": '"', ',': '<', '.': '>', '/': '?' };
+const DISP = { Enter: '⏎', Tab: '⇥', Backspace: '⌫', Escape: 'Esc', ArrowLeft: '←', ArrowDown: '↓',
+  ArrowUp: '↑', ArrowRight: '→', Home: 'Home', End: 'End', PageUp: 'PgUp', PageDown: 'PgDn' };
+const outOf = lab => lab == null ? null : NAMED[lab] || (lab.length === 1 ? lab.toLowerCase() : null);
+
+// key value (as in KeyboardEvent.key) -> where it lives
+const MAP = {};
+for (const L of ['base', 'lower', 'raise']) LAYERS[L].forEach((lab, i) => {
+  const o = outOf(lab); if (o && !(o in MAP)) MAP[o] = { layer: L, i, shift: false };
+});
+BASE.forEach((lab, i) => {
+  const o = outOf(lab); if (!o) return;
+  const s = /^[a-z]$/.test(o) ? o.toUpperCase() : SHIFTED[o];
+  if (s && !(s in MAP)) MAP[s] = { layer: 'base', i, shift: true };
+});
+
+const FINGER = ['pinky','pinky','ring','middle','index','index','index','index','middle','ring','pinky','pinky'];
+const fingerClass = i => i >= 36 ? 'thumb' : FINGER[i % 12];
+const fingerName = i => i >= 36 ? (i < 39 ? 'left thumb' : 'right thumb')
+  : ((i % 12) < 6 ? 'left ' : 'right ') + FINGER[i % 12];
+const rowName = i => i >= 36 ? 'thumb row' : ['top row', 'home row', 'bottom row'][Math.floor(i / 12)];
+
+/* ---------- Geometry (layout.json, mm) ---------- */
+const MM = 19.05, SPLIT = 12;
+const COL_X = [-142.875, -123.825, -104.775, -85.725, -66.675, -47.625];
+const COL_TOP = [50.006, 50.006, 45.243, 42.862, 45.242, 47.626];
+const THUMBS = [[-76.2, 104.775, 0], [-55.385, 106.951, 11.94], [-33.544, 109.033, 23.88]];
+function keyGeom(i) {
+  if (i < 36) {
+    const r = Math.floor(i / 12), c = i % 12;
+    if (c < 6) return { x: COL_X[c] - SPLIT, y: COL_TOP[c] + r * MM, rot: 0 };
+    const m = 11 - c; return { x: -COL_X[m] + SPLIT, y: COL_TOP[m] + r * MM, rot: 0 };
+  }
+  const t = i - 36;
+  if (t < 3) { const [x, y, rot] = THUMBS[t]; return { x: x - SPLIT, y, rot }; }
+  const [x, y, rot] = THUMBS[5 - t]; return { x: -x + SPLIT, y, rot: -rot };
+}
+const BX0 = -(142.875 + SPLIT + 11), BW = -2 * BX0, BY0 = 42.862 - 11, BH = 123 - BY0;
+
+/* ---------- Word material ---------- */
+const COMMON = [...new Set(`the be to of and a in that have it for not on with he as you do at this but his by from they we say her
+she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know
+take people into year your good some could them see other than then now look only come its over think also back after use two how
+our work first well way even new want because any these give day most us is was are has had were said did may find long down little
+very still own here thing great old big high small large next early young few public same able last late hard real best world school
+life hand part child eye woman man place week case point home water room mother area money story fact month lot right study book job
+word side kind head house friend father power hour game line end member law car city name team minute idea kid body face level office
+door health person art war history party result change morning reason research girl guy moment air teacher force foot boy age music
+market sense plan class field type key board press shift layer thumb space enter quick brown fox jumps lazy dog zone zero box quiet
+quite size extra exact puzzle jazz quiz queen maze fix mix six wax next text joy jump just major object value very voice view wave
+quality question square require equal zip lazy crazy prize freeze amaze expect example explain complex`.split(/\s+/))];
+const HOME_EXTRA = `as ask add all dad fall flask flag glad hall half has had lad lads lag sad salad gas hash dash ash gash lass sash
+falls shall alas gall jag slash flash glass shah`.split(/\s+/);
+const WORDS = [...new Set([...COMMON, ...HOME_EXTRA])];
+const NAMES = ['Corne', 'ZMK', 'Mac', 'Tokyo', 'Paris', 'Alice', 'Bob', 'Monday', 'June', 'Blender', 'Bambu', 'I'];
+const CONTRACTIONS = ["don't", "it's", "I'm", "can't", "we're", "you'll", "that's", "isn't"];
+const SNIPPETS = [
+  'if (x[i] == y) { return; }', 'const sum = (a, b) => a + b;', 'arr.map((x) => x * 2);',
+  'let total = price * (1 + tax);', 'print(f"{name}: {score}")', "data = {'a': 1, 'b': [2, 3]}",
+  'cd ~/keyboard_project && ls -la', 'git commit -m "fix: thumb keys"', 'while (n > 0) { n -= 1; }',
+  'if (a != b || !c) { a = b; }', '#include <stdio.h>', 'printf("%d\\n", count);',
+  'echo $HOME | grep -i corne', 'x = y ^ (z & mask);', 'for (let i = 0; i < 10; i++) {}',
+  'def add(a, b): return a + b', 'obj?.items?.[0] ?? null', 'grid[r][c] = `${row}-${col}`;',
+  'path = "~/notes/todo.md"', 'user@host:~$ make flash', 'assert len(keys) == 42',
+];
+const SYM_PATTERNS = ['50%', '#1', '$9', 'a+b', 'x_y', 'user@mail', '(x)', '[i]', '{a}', 'a-b', 'a=b', '~/', 'a|b',
+  '`ls`', '\\n', '2^8', '*p', '&x', 'x!=y', 'a==b', '#tag', '(a+b)*c', '[1]', '{key}', '~user', 'a_b_c', 'x-=1',
+  '!done', '@home', '%s', '^_^', 'a&&b', 'x||y', '$(pwd)', '<a>', '"hi"', 'f(x)=2'];
+const RAISE_SYMS = '!@#$%^&*()-=[]\\`_+{}|~';
+const NAV = ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'];
+const NAV_EXTRA = ['Home', 'End', 'PageUp', 'PageDown'];
+const AZ = 'abcdefghijklmnopqrstuvwxyz';
+
+const rnd = n => Math.floor(Math.random() * n);
+const pick = a => a[rnd(a.length)];
+const cap = w => w[0].toUpperCase() + w.slice(1);
+const tok = str => [...str].map(c => c === '\n' ? 'Enter' : c === '\t' ? 'Tab' : c).filter(t => t in MAP);
+
+function pseudo(allowed, must) {
+  let s = ''; const L = 2 + rnd(4);
+  for (let k = 0; k < L; k++) s += (must && Math.random() < 0.5) ? pick(must) : pick(allowed);
+  return s;
+}
+function wordsFor(allowed, must, count) {
+  const A = new Set(allowed);
+  let pool = WORDS.filter(w => [...w].every(c => A.has(c)));
+  if (must) { const M = new Set(must); const m = pool.filter(w => [...w].some(c => M.has(c))); if (m.length >= 6) pool = m; }
+  const out = [];
+  while (out.length < count) {
+    const w = (pool.length >= 6 && Math.random() < 0.8) ? pick(pool) : pseudo(allowed, must);
+    if (w !== out[out.length - 1]) out.push(w);
+  }
+  return out;
+}
+function sentences(n) {
+  const out = []; let words = 0;
+  while (words < n) {
+    const len = 4 + rnd(6); const ws = [];
+    for (let k = 0; k < len; k++) ws.push(pick(COMMON));
+    words += len;
+    ws[0] = Math.random() < 0.3 ? pick(NAMES) : cap(ws[0]);
+    if (Math.random() < 0.25) ws.splice(1 + rnd(len - 1), 0, pick(CONTRACTIONS));
+    if (Math.random() < 0.2) { const j = 1 + rnd(ws.length - 2); ws[j] = '"' + ws[j] + '"'; }
+    if (Math.random() < 0.35) { const j = 1 + rnd(ws.length - 2); ws[j] += ','; }
+    else if (Math.random() < 0.15) { const j = 1 + rnd(ws.length - 2); ws[j] += ';'; }
+    if (Math.random() < 0.12) ws.push('<' + pick(COMMON) + '>');
+    ws[ws.length - 1] += pick(['.', '.', '.', '?', ':']);
+    out.push(ws.join(' '));
+  }
+  return out.join(' ');
+}
+function numbers(n) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const r = Math.random();
+    if (r < 0.55) out.push(String(rnd(10 ** (1 + rnd(4)))));
+    else if (r < 0.75) out.push(pick(['room', 'page', 'line', 'key', 'row', 'year', 'item', 'step']) + ' ' + (1 + rnd(99)));
+    else out.push(Array.from({ length: 3 + rnd(3) }, () => rnd(10)).join(''));
+  }
+  return out.join(' ');
+}
+function symbols(n) {
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    if (Math.random() < 0.5) out.push(pick(SYM_PATTERNS));
+    else { let s = ''; const L = 2 + rnd(2); for (let j = 0; j < L; j++) s += pick(RAISE_SYMS); out.push(s); }
+  }
+  return out.join(' ');
+}
+function navTokens(n) {
+  const out = [];
+  while (out.length < n) {
+    if (Math.random() < 0.2) out.push(pick(NAV_EXTRA));
+    else { const k = pick(NAV); const rep = 1 + rnd(3); for (let j = 0; j < rep; j++) out.push(k); }
+  }
+  return out.slice(0, n);
+}
+function snippets(count) {
+  const pool = [...SNIPPETS].sort(() => Math.random() - 0.5).slice(0, count);
+  const out = [];
+  pool.forEach((s, k) => { out.push(...tok(s)); if (k < pool.length - 1) out.push('Enter'); });
+  return out;
+}
+function weakList() {
+  return Object.entries(store.stats)
+    .filter(([, s]) => s.n >= 3)
+    .map(([k, s]) => ({ k, rate: s.miss / s.n, avg: s.tn ? s.time / s.tn : 0, n: s.n }))
+    .filter(x => x.k in MAP && x.k !== ' ')
+    .sort((a, b) => (b.rate - a.rate) || (b.avg - a.avg));
+}
+function weakTokens(n) {
+  const list = weakList();
+  if (list.length < 4) return null;
+  const weak = list.slice(0, 6).map(x => x.k);
+  const letters = weak.filter(k => /^[a-zA-Z]$/.test(k)).map(k => k.toLowerCase());
+  const out = [];
+  for (let k = 0; k < n; k++) {
+    const c = pick(weak);
+    if (out.length) out.push(' ');
+    if (/^[a-z]$/.test(c) || (/^[A-Z]$/.test(c) && Math.random() < 0.5)) {
+      const w = wordsFor(AZ, letters.join('') || c.toLowerCase(), 1)[0];
+      out.push(...tok(/^[A-Z]$/.test(c) ? cap(w) : w));
+    } else if (/^[A-Z]$/.test(c)) {
+      out.push(...tok(c + pseudo(AZ, null)));
+    } else if (c.length > 1) {
+      out.pop(); out.push(c, c);
+    } else {
+      out.push(...tok(pick([c + c, pick(AZ) + c + pick(AZ), c + pseudo(AZ, null), pseudo(AZ, null) + c])));
+    }
+  }
+  if (out[0] === ' ') out.shift();
+  return out;
+}
+function customTokens() {
+  const t = (store.custom || '')
+    .replace(/\r/g, '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/…/g, '...')
+    .replace(/ /g, ' ').trim();
+  const out = tok(t);
+  while (out.length && out[out.length - 1] === 'Enter') out.pop();
+  return out;
+}
+
+/* ---------- Lessons ---------- */
+const LESSONS = [
+  { id: 'home', group: 'Base layer', name: 'Home row', desc: "A S D F G · H J K L ; '",
+    gen: n => tok(wordsFor('asdfghjkl', null, n).map(w => { const r = Math.random(); return r < 0.12 ? w + ';' : r < 0.2 ? w + "'s" : w; }).join(' ')) },
+  { id: 'top', group: 'Base layer', name: 'Top row', desc: 'Q W E R T · Y U I O P (+ home row)',
+    gen: n => tok(wordsFor('qwertyuiopasdfghjkl', 'qwertyuiop', n).join(' ')) },
+  { id: 'bottom', group: 'Base layer', name: 'Bottom row', desc: 'Z X C V B · N M , . / (+ home row)',
+    gen: n => { const ws = wordsFor('zxcvbnmasdfghjkl', 'zxcvbnm', n);
+      return tok(ws.map(w => { const r = Math.random(); return r < 0.12 ? w + ',' : r < 0.2 ? w + '.' : r < 0.26 ? w + '/' + pick(ws) : w; }).join(' ')); } },
+  { id: 'letters', group: 'Base layer', name: 'All letters', desc: 'Every letter, extra rare ones (q z x j k v)',
+    gen: n => tok(wordsFor(AZ, 'qzxjkvbpwy', n).join(' ')) },
+  { id: 'words', group: 'Base layer', name: 'Common words', desc: 'The most used English words',
+    gen: n => tok(Array.from({ length: n }, () => pick(COMMON)).join(' ')) },
+  { id: 'caps', group: 'Base layer', name: 'Capitals + punctuation', desc: 'Shift, ; : \' " , . < > / ?',
+    gen: n => tok(sentences(n)) },
+  { id: 'numbers', group: 'LOWER (left thumb)', name: 'Numbers', desc: 'Hold LOWER: 1 2 3 4 5 · 6 7 8 9 0',
+    gen: n => tok(numbers(Math.round(n * 0.8))) },
+  { id: 'nav', group: 'LOWER (left thumb)', name: 'Arrows + navigation', desc: 'Hold LOWER: ← ↓ ↑ → on H J K L, Home PgDn PgUp End',
+    gen: n => navTokens(Math.round(n * 1.4)) },
+  { id: 'symbols', group: 'RAISE (right thumb)', name: 'Symbols', desc: 'Hold RAISE: ! @ # $ % ^ & * ( ) - = [ ] \\ ` _ + { } | ~',
+    gen: n => tok(symbols(Math.round(n * 0.8))) },
+  { id: 'code', group: 'RAISE (right thumb)', name: 'Code snippets', desc: 'Brackets, operators, Enter between lines',
+    gen: n => snippets(Math.max(3, Math.round(n / 5))) },
+  { id: 'mixed', group: 'Review', name: 'Mixed', desc: 'Words, sentences, numbers, symbols and code',
+    gen: n => { const q = Math.max(3, Math.round(n / 4));
+      return tok([wordsFor(AZ, null, q).join(' '), sentences(q), numbers(Math.round(q / 1.5)), symbols(Math.round(q / 1.5)), pick(SNIPPETS)]
+        .sort(() => Math.random() - 0.5).join(' ')); } },
+  { id: 'weak', group: 'Review', name: 'Weak keys', desc: 'Built from the keys you miss most', gen: n => weakTokens(n) },
+  { id: 'custom', group: 'Review', name: 'Your own text', desc: 'Paste anything', gen: () => customTokens() },
+  { id: 'free', group: 'Explore', name: 'Free play', desc: 'Press any key to see where it lives', gen: () => null },
+];
+const LEN = { short: 15, normal: 30, long: 60 };
+const lessonById = id => LESSONS.find(l => l.id === id) || LESSONS[0];
+
+/* ---------- Storage ---------- */
+const KEY = 'corne-playground-v1';
+let store = { settings: { mode: 'stop', length: 'normal', fingers: true, heat: false }, stats: {}, history: [], custom: '', lesson: 'home' };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s && typeof s === 'object') store = { ...store, ...s, settings: { ...store.settings, ...(s.settings || {}) } };
+} catch (e) { /* no storage: works for this visit only */ }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
+
+/* ---------- State ---------- */
+let state;
+function freshState(lesson) {
+  return { lesson, tokens: null, spans: [], marks: [], idx: 0, firstTry: true, started: 0, ended: 0, lastT: 0,
+    keys: 0, errors: 0, runMiss: {}, done: false, peek: null, freeKey: null, freeLabel: null, freeLayer: 'base', editing: false };
+}
+
+/* ---------- Board ---------- */
+const boardEl = $('#board');
+const keyEls = [];
+for (let i = 0; i < 42; i++) {
+  const d = document.createElement('div');
+  d.className = 'key f-' + fingerClass(i);
+  d.innerHTML = '<span class="lab"></span>';
+  d.addEventListener('animationend', () => d.classList.remove('fl-ok', 'fl-bad'));
+  d.addEventListener('click', () => onKeyClick(i));
+  boardEl.appendChild(d); keyEls.push(d);
+}
+function layoutBoard() {
+  const s = boardEl.clientWidth / BW; if (!s) return;
+  boardEl.style.height = (BH * s) + 'px';
+  boardEl.style.setProperty('--fs', Math.max(10, s * 4.4) + 'px');
+  const sz = 17.4 * s;
+  keyEls.forEach((d, i) => {
+    const g = keyGeom(i);
+    d.style.width = d.style.height = sz + 'px';
+    d.style.left = ((g.x - BX0) * s - sz / 2) + 'px';
+    d.style.top = ((g.y - BY0) * s - sz / 2) + 'px';
+    d.style.transform = g.rot ? `rotate(${g.rot}deg)` : '';
+    d.style.borderRadius = Math.max(5, s * 2.4) + 'px';
+  });
+}
+if (window.ResizeObserver) new ResizeObserver(layoutBoard).observe(boardEl);
+window.addEventListener('resize', layoutBoard);
+
+const tabsEl = $('#tabs');
+for (const L of Object.keys(LAYERS)) {
+  const b = document.createElement('button');
+  b.textContent = LAYER_NAMES[L]; b.dataset.layer = L;
+  b.addEventListener('click', () => { state.peek = (state.peek === L && state.lesson !== 'free') ? null : L;
+    if (state.lesson === 'free') { state.freeLayer = L; state.peek = null; state.freeKey = null; state.freeLabel = null; renderFree(); }
+    updateBoard(); });
+  tabsEl.appendChild(b);
+}
+
+function heatRate(o) {
+  const s = o && store.stats[o];
+  return s && s.n >= 3 ? s.miss / s.n : 0;
+}
+function currentTarget() {
+  if (state.lesson === 'free') {
+    if (state.freeKey && MAP[state.freeKey]) return { ...MAP[state.freeKey], ch: state.freeKey };
+    return null;
+  }
+  if (state.done || !state.tokens || state.idx >= state.tokens.length) return null;
+  const t = state.tokens[state.idx];
+  return MAP[t] ? { ...MAP[t], ch: t } : null;
+}
+function updateBoard() {
+  const target = currentTarget();
+  let layer = 'base';
+  if (state.lesson === 'free') layer = target ? target.layer : state.freeLayer;
+  else if (target) layer = target.layer;
+  if (state.peek) layer = state.peek;
+  const labs = LAYERS[layer];
+  boardEl.classList.toggle('fingers', !!store.settings.fingers);
+  boardEl.classList.toggle('free-mode', state.lesson === 'free');
+  keyEls.forEach((d, i) => {
+    let lab = labs[i], trans = false, none = false;
+    if (lab === null) { lab = BASE[i]; trans = true; }
+    if (lab === N) { lab = ''; none = true; }
+    const isT = !!target && target.layer === layer && target.i === i;
+    if (isT && target.shift) lab = target.ch;
+    let isMod = false;
+    if (target && target.layer === layer) {
+      if (layer === 'lower' && i === 37) isMod = true;
+      if (layer === 'raise' && i === 40) isMod = true;
+      if (target.shift && i === 24) isMod = true;
+    }
+    d.firstChild.textContent = lab;
+    d.classList.toggle('trans', trans);
+    d.classList.toggle('none', none);
+    d.classList.toggle('small', lab.length > 2 || (lab.length === 2 && !/^[A-Z]{2}$/.test(lab) && lab !== 'Fn'));
+    d.classList.toggle('held', (HELD[layer] || []).includes(i) && !isMod);
+    d.classList.toggle('target', isT || (state.lesson === 'free' && state.freeLabel === i && !target));
+    d.classList.toggle('mod', isMod);
+    let heat = 0;
+    if (store.settings.heat && !trans && !none) {
+      const o = outOf(labs[i]);
+      heat = Math.max(heatRate(o), layer === 'base' && o ? heatRate(/^[a-z]$/.test(o) ? o.toUpperCase() : SHIFTED[o]) : 0);
+    }
+    d.classList.toggle('heat', heat > 0);
+    if (heat > 0) d.style.setProperty('--heat', Math.min(85, Math.round(15 + heat * 200)) + '%');
+  });
+  for (const b of tabsEl.children) {
+    b.classList.toggle('active', b.dataset.layer === layer);
+    b.classList.toggle('need', !!target && b.dataset.layer === target.layer && target.layer !== layer);
+  }
+  $('#layerNote').textContent = LAYER_NOTES[layer];
+  $('#fingerLegend').style.display = store.settings.fingers ? '' : 'none';
+}
+function flash(i, ok) {
+  if (i == null) return;
+  const d = keyEls[i]; d.classList.remove('fl-ok', 'fl-bad'); void d.offsetWidth; d.classList.add(ok ? 'fl-ok' : 'fl-bad');
+}
+function flashFor(k, ok) {
+  const m = MAP[k]; if (!m) return;
+  flash(m.i, ok);
+  if (m.layer === 'lower') flash(37, ok);
+  if (m.layer === 'raise') flash(40, ok);
+  if (m.shift) flash(24, ok);
+}
+
+/* ---------- Text ---------- */
+const textEl = $('#text');
+function buildText() {
+  textEl.innerHTML = ''; state.spans = [];
+  const frag = document.createDocumentFragment();
+  state.tokens.forEach(t => {
+    const s = document.createElement('span');
+    let base = 'tk';
+    if (t.length > 1) { base += ' chip'; s.textContent = DISP[t] || t; }
+    else { s.textContent = t; if (t === ' ') base += ' sp'; }
+    s._base = base; frag.appendChild(s); state.spans.push(s);
+    if (t === 'Enter') frag.appendChild(document.createElement('br'));
+  });
+  textEl.appendChild(frag); textEl.scrollTop = 0;
+}
+function paintText(nowErr) {
+  state.spans.forEach((s, i) => {
+    const m = state.marks[i];
+    let c = s._base;
+    if (m) c += ' ' + m;
+    if (i === state.idx && !state.done) c += ' cur' + (nowErr ? ' now-err' : '');
+    if (s.className !== c) s.className = c;
+  });
+  const cur = state.spans[Math.min(state.idx, state.spans.length - 1)];
+  if (cur) {
+    const lh = parseFloat(getComputedStyle(textEl).lineHeight) || 40;
+    const top = cur.offsetTop;
+    if (top - textEl.scrollTop > lh * 1.5 || top < textEl.scrollTop) textEl.scrollTop = Math.max(0, top - lh);
+  }
+}
+function keyName(t) {
+  if (t === ' ') return 'Space';
+  if (t.length > 1) return DISP[t] && DISP[t].length === 1 ? DISP[t] + ' ' + t.replace('Arrow', '') : (DISP[t] || t);
+  return t;
+}
+function describe(m) {
+  const parts = [];
+  if (m.layer === 'lower') parts.push('hold <b>LOWER</b> (left thumb)');
+  if (m.layer === 'raise') parts.push('hold <b>RAISE</b> (right thumb)');
+  if (m.shift) parts.push('hold <b>Shift</b> (left pinky)');
+  parts.push(`press with your <b>${fingerName(m.i)}</b>, ${rowName(m.i)}`);
+  return parts.join(' + ');
+}
+function updateHint() {
+  const h = $('#hint');
+  if (state.lesson === 'free' || state.done || !state.tokens || state.editing) { h.innerHTML = ''; return; }
+  const t = state.tokens[state.idx];
+  if (!state.started) {
+    h.innerHTML = `Start typing; the timer starts on your first key. Next: <span class="big">${esc(keyName(t))}</span>: ${describe(MAP[t])}`;
+  } else {
+    h.innerHTML = `Next: <span class="big">${esc(keyName(t))}</span>: ${describe(MAP[t])}`;
+  }
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- Stats ---------- */
+const fmtTime = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function liveNumbers() {
+  const end = state.done ? state.ended : performance.now();
+  const ms = state.started ? end - state.started : 0;
+  const good = state.marks.filter(m => m === 'ok' || m === 'fixed').length;
+  const wpm = ms > 1500 ? Math.round((good / 5) / (ms / 60000)) : 0;
+  const acc = state.keys ? Math.round(100 * (state.keys - state.errors) / state.keys) : 100;
+  return { ms, wpm, acc };
+}
+function updateStats() {
+  if (!state.tokens) { $('#sWpm').textContent = '0'; $('#sAcc').textContent = '100%'; $('#sTime').textContent = '0:00'; $('#prog').style.width = '0'; return; }
+  const { ms, wpm, acc } = liveNumbers();
+  $('#sWpm').textContent = wpm; $('#sAcc').textContent = acc + '%'; $('#sTime').textContent = fmtTime(ms);
+  $('#prog').style.width = (100 * state.idx / state.tokens.length) + '%';
+}
+setInterval(() => { if (state && state.started && !state.done) updateStats(); }, 250);
+function recordStat(t, miss, dt) {
+  const s = store.stats[t] || (store.stats[t] = { n: 0, miss: 0, time: 0, tn: 0 });
+  s.n++; if (miss) s.miss++;
+  if (dt != null && dt > 0 && dt < 3000) { s.time += dt; s.tn++; }
+}
+
+/* ---------- Drill flow ---------- */
+let lastTokens = null;
+function newDrill(repeat) {
+  const L = lessonById(store.lesson);
+  state = freshState(L.id);
+  $('#result').hidden = true;
+  $('#custom').hidden = true;
+  textEl.hidden = false;
+  $('#lessonName').textContent = L.name;
+  $('#lessonDesc').innerHTML = esc(L.desc);
+  if (L.id === 'free') { renderFree(); afterChange(); return; }
+  let tokens = repeat && lastTokens ? lastTokens : L.gen(LEN[store.settings.length] || 30);
+  if (L.id === 'weak' && !tokens) {
+    tokens = lessonById('letters').gen(LEN[store.settings.length] || 30);
+    $('#lessonDesc').innerHTML = 'Not enough data yet: finish a few drills first. Practising all letters meanwhile.';
+  }
+  if (L.id === 'custom') {
+    $('#lessonDesc').innerHTML = esc(L.desc) + ' · <button class="link" id="editCustom">edit text</button>';
+    $('#editCustom').addEventListener('click', openCustom);
+    if (!tokens || !tokens.length) { openCustom(); return; }
+  }
+  state.tokens = tokens; lastTokens = tokens;
+  buildText(); paintText(); afterChange();
+}
+function openCustom() {
+  state.editing = true; state.tokens = null;
+  textEl.hidden = true; $('#result').hidden = true; $('#custom').hidden = false;
+  $('#customText').value = store.custom || '';
+  $('#customText').focus();
+  afterChange();
+}
+$('#customGo').addEventListener('click', () => {
+  store.custom = $('#customText').value; save();
+  if (!customTokens().length) { $('#customText').focus(); return; }
+  $('#customText').blur(); newDrill();
+});
+function afterChange() { updateBoard(); updateHint(); updateStats(); renderLessons(); }
+
+function finish() {
+  state.done = true; state.ended = performance.now();
+  const { ms, wpm, acc } = liveNumbers();
+  const prevBest = bestFor(state.lesson);
+  store.history.unshift({ lesson: state.lesson, wpm, acc, ms, n: state.tokens.length, at: Date.now() });
+  store.history = store.history.slice(0, 100);
+  save();
+  const misses = Object.entries(state.runMiss).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  const missHtml = misses.length
+    ? 'Missed: ' + misses.map(([k, c]) => `<code>${esc(keyName(k))}</code>${c > 1 ? ' ×' + c : ''}`).join(', ')
+    : 'No misses. Clean run.';
+  const best = prevBest != null && wpm > prevBest ? ` <span class="newbest">New best for this lesson (was ${prevBest} wpm)</span>` : '';
+  const r = $('#result');
+  r.innerHTML = `<h3>Drill done.${best}</h3>
+    <div class="res-stats"><div><b>${wpm}</b><span>wpm</span></div><div><b>${acc}%</b><span>accuracy</span></div><div><b>${fmtTime(ms)}</b><span>time</span></div></div>
+    <div class="res-miss">${missHtml}</div>
+    <div class="row"><button class="primary" data-act="next">Next drill <kbd>Enter</kbd></button>
+    <button class="plain" data-act="again">Same text again <kbd>R</kbd></button></div>`;
+  r.querySelector('[data-act=next]').addEventListener('click', () => newDrill());
+  r.querySelector('[data-act=again]').addEventListener('click', () => newDrill(true));
+  textEl.hidden = true; r.hidden = false;
+  updateStats(); updateBoard(); updateHint(); renderLessons(); renderSide();
+}
+
+/* ---------- Free play ---------- */
+function renderFree() {
+  textEl.hidden = false;
+  let big = '', info = 'Press any key on your Corne.';
+  if (state.freeKey) {
+    const m = MAP[state.freeKey];
+    big = esc(keyName(state.freeKey));
+    info = m ? `${LAYER_NAMES[m.layer]} layer: ${describe(m)}` : 'This key is not on the Corne layout.';
+  } else if (state.freeLabel != null) {
+    const lab = LAYERS[state.freeLayer][state.freeLabel];
+    const real = lab === null ? BASE[state.freeLabel] : lab;
+    const o = outOf(real);
+    big = esc(real === N ? 'nothing' : real);
+    const what = real === N ? 'does nothing on this layer'
+      : SPECIAL_INFO[real] || (o ? `types ${esc(keyName(o))}` : '');
+    info = `${LAYER_NAMES[state.freeLayer]} layer, ${fingerName(state.freeLabel)}, ${rowName(state.freeLabel)}: ${what}` +
+      (lab === null && state.freeLayer !== 'base' ? ' (same as Base)' : '');
+  }
+  textEl.innerHTML = `<div class="free"><div class="free-key">${big || '…'}</div><div class="free-info">${info}</div>
+    <div class="muted">Click a layer tab to browse it, or click a key on the board to see what it does.</div></div>`;
+}
+function onKeyClick(i) {
+  if (state.lesson !== 'free') return;
+  const L = state.freeKey && MAP[state.freeKey] ? MAP[state.freeKey].layer : state.freeLayer;
+  state.freeLayer = state.peek || L; state.peek = null;
+  state.freeKey = null; state.freeLabel = i;
+  renderFree(); updateBoard();
+}
+
+/* ---------- Keyboard ---------- */
+const IGNORE = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'FnLock', 'Dead', 'Unidentified', 'OS', 'Hyper', 'Super']);
+document.addEventListener('keydown', e => {
+  const tg = e.target;
+  if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+  const k = e.key;
+  if (IGNORE.has(k)) return;
+  if (k.length === 1 || k in MAP || k === 'Escape' || k === 'Backspace') e.preventDefault();
+  else return;
+  if (tg && tg.tagName === 'BUTTON') tg.blur();
+  if (e.repeat) return;
+
+  if (state.lesson === 'free') {
+    state.freeKey = k; state.freeLabel = null; state.peek = null;
+    if (MAP[k]) { state.freeLayer = MAP[k].layer; flashFor(k, true); }
+    renderFree(); updateBoard(); return;
+  }
+  if (k === 'Escape') { save(); newDrill(); return; }
+  if (state.editing || !state.tokens) return;
+  if (state.done) {
+    if (k === 'Enter' || k === ' ') newDrill();
+    else if (k === 'r' || k === 'R') newDrill(true);
+    return;
+  }
+  const flow = store.settings.mode === 'flow';
+  if (k === 'Backspace') {
+    if (flow && state.idx > 0) { state.idx--; state.marks[state.idx] = null; state.firstTry = true; paintText(); afterKey(); }
+    return;
+  }
+  const now = performance.now();
+  if (!state.started) { state.started = now; state.lastT = now; }
+  state.peek = null;
+  const t = state.tokens[state.idx];
+  state.keys++;
+  let nowErr = false;
+  if (k === t) {
+    if (state.firstTry) recordStat(t, false, state.idx > 0 ? now - state.lastT : null);
+    state.marks[state.idx] = state.firstTry ? 'ok' : 'fixed';
+    state.idx++; state.firstTry = true; state.lastT = now;
+    flashFor(k, true);
+  } else {
+    state.errors++;
+    if (state.firstTry) { recordStat(t, true, null); state.runMiss[t] = (state.runMiss[t] || 0) + 1; }
+    flashFor(k, false);
+    if (flow) { state.marks[state.idx] = 'err'; state.idx++; state.firstTry = true; state.lastT = now; }
+    else { state.firstTry = false; nowErr = true; }
+  }
+  if (state.idx >= state.tokens.length) { paintText(); finish(); return; }
+  paintText(nowErr); afterKey();
+});
+function afterKey() { updateBoard(); updateHint(); updateStats(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', save);
+// keep focus off buttons so Space/Enter type instead of clicking
+document.addEventListener('click', e => {
+  if (e.target.closest('button')) setTimeout(() => { const a = document.activeElement; if (a && a.tagName === 'BUTTON') a.blur(); }, 0);
+});
+
+/* ---------- Sidebar, history, weak keys ---------- */
+function bestFor(id) {
+  const runs = store.history.filter(h => h.lesson === id);
+  return runs.length ? Math.max(...runs.map(h => h.wpm)) : null;
+}
+function renderLessons() {
+  const nav = $('#lessons'); nav.innerHTML = '';
+  let g = null;
+  for (const L of LESSONS) {
+    if (L.group !== g) { g = L.group; const h = document.createElement('div'); h.className = 'grp'; h.textContent = g; nav.appendChild(h); }
+    const b = document.createElement('button');
+    b.className = L.id === store.lesson ? 'active' : '';
+    const best = bestFor(L.id);
+    b.innerHTML = `<span>${esc(L.name)}</span>${best != null ? `<span class="best">${best} wpm</span>` : ''}`;
+    b.addEventListener('click', () => { store.lesson = L.id; save(); newDrill(); });
+    nav.appendChild(b);
+  }
+}
+function renderSide() {
+  const wl = weakList().filter(x => x.rate > 0).slice(0, 10);
+  $('#weak').innerHTML = wl.length
+    ? wl.map(x => `<div class="wk"><b>${esc(keyName(x.k))}</b><span>${Math.round(x.rate * 100)}% miss</span><span>${x.avg ? Math.round(x.avg) + ' ms' : ''}</span></div>`).join('')
+    : '<span class="muted">Nothing yet. Keys you miss show up here after a few tries each; the Weak keys lesson drills them.</span>';
+  const rows = store.history.slice(0, 8);
+  $('#history').innerHTML = rows.length
+    ? `<table><tr><th>Lesson</th><th class="num">wpm</th><th class="num">acc</th><th class="num">time</th><th class="num">when</th></tr>` +
+      rows.map(h => `<tr><td>${esc(lessonById(h.lesson).name)}</td><td class="num">${h.wpm}</td><td class="num">${h.acc}%</td><td class="num">${fmtTime(h.ms)}</td><td class="num">${ago(h.at)}</td></tr>`).join('') + '</table>'
+    : '<span class="muted">Finished drills show up here.</span>';
+}
+function ago(t) {
+  const s = Math.round((Date.now() - t) / 1000);
+  if (s < 60) return 'now'; if (s < 3600) return Math.round(s / 60) + ' min';
+  if (s < 86400) return Math.round(s / 3600) + ' h'; return Math.round(s / 86400) + ' d';
+}
+let resetArmed = null;
+$('#reset').addEventListener('click', () => {
+  const b = $('#reset');
+  if (!resetArmed) {
+    b.textContent = 'Click again to erase all stats';
+    resetArmed = setTimeout(() => { resetArmed = null; b.textContent = 'Reset all stats'; }, 3000);
+    return;
+  }
+  clearTimeout(resetArmed); resetArmed = null; b.textContent = 'Reset all stats';
+  store.stats = {}; store.history = []; save(); renderSide(); renderLessons(); updateBoard();
+});
+
+/* ---------- Settings ---------- */
+const setMode = $('#setMode'), setLen = $('#setLen'), setFingers = $('#setFingers'), setHeat = $('#setHeat');
+setMode.value = store.settings.mode; setLen.value = store.settings.length;
+setFingers.checked = !!store.settings.fingers; setHeat.checked = !!store.settings.heat;
+setMode.addEventListener('change', () => { store.settings.mode = setMode.value; save(); setMode.blur(); newDrill(true); });
+setLen.addEventListener('change', () => { store.settings.length = setLen.value; save(); setLen.blur(); newDrill(); });
+setFingers.addEventListener('change', () => { store.settings.fingers = setFingers.checked; save(); setFingers.blur(); updateBoard(); });
+setHeat.addEventListener('change', () => { store.settings.heat = setHeat.checked; save(); setHeat.blur(); updateBoard(); });
+
+/* ---------- Go ---------- */
+layoutBoard();
+newDrill();
+renderSide();
+window.__corne = { MAP, LAYERS, get state() { return state; } };
+})();
+</script>
+</body>
+</html>
