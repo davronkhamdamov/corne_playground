@@ -4,12 +4,12 @@ const $ = s => document.querySelector(s);
 
 /* ---------- Layout (KEYMAP.txt) ---------- */
 // 42 positions: rows 0-2 x 12 columns (left outer .. right outer), then 6 thumbs:
-// 36 C-a/Cmd, 37 LOWER, 38 Space | 39 Enter, 40 RAISE, 41 Bksp/Option
+// 36 Cmd, 37 LOWER, 38 Space | 39 Enter, 40 RAISE, 41 Option
 const T = null, N = '---';
 const BASE = ['Tab','Q','W','E','R','T', 'Y','U','I','O','P','Bksp',
-  'Esc','A','S','D','F','G', 'H','J','K','L',';',"'",
+  'Ctrl','A','S','D','F','G', 'H','J','K','L',';',"'",
   'Shift','Z','X','C','V','B', 'N','M',',','.','/','Esc',
-  'C-a','LOWER','Space', 'Enter','RAISE','Bksp'];
+  'Cmd','LOWER','Space', 'Enter','RAISE','Option'];
 const LOWER = ['Tab','1','2','3','4','5', '6','7','8','9','0','Bksp',
   T,'Mute','Vol-','Vol+',T,'CapsW', '←','↓','↑','→','Del',T,
   'Shift','Bri-','Bri+','Prev','Play','Next', 'Home','PgDn','PgUp','End',T,T,
@@ -23,17 +23,10 @@ const ADJUST = ['BOOT','BT0','BT1','BT2','BT3','BT4', 'F1','F2','F3','F4','F5','
   'RESET',N,N,N,N,N, 'F11','F12',N,N,N,'RESET',
   'UNLCK','LOWER',N, N,'RAISE',N];
 
-// Home-row mods and mod-taps: what a key does when HELD (shown small in the key's corner).
-const HOLD_SUB = { 12: '⌃', 13: '⌘', 14: '⌥', 15: '⌃', 16: '⇧', 19: '⇧', 20: '⌃', 21: '⌥', 22: '⌘', 36: '⌘', 41: '⌥' };
 const MOD_NAME = { '⌃': 'Ctrl', '⌥': 'Option', '⇧': 'Shift', '⌘': 'Cmd' };
-// The home key to hold for each modifier: l = on the left hand, r = on the right hand.
-const MOD_POS = { '⌃': { l: 15, r: 20 }, '⌥': { l: 14, r: 21 }, '⇧': { l: 16, r: 19 }, '⌘': { l: 13, r: 22 } };
+// The key to hold for each modifier.
+const MOD_POS = { '⌃': 12, '⌥': 41, '⇧': 24, '⌘': 36 };
 const isLeft = i => i < 36 ? (i % 12) < 6 : i < 39;
-const holdInfo = i => {
-  const s = HOLD_SUB[i]; if (!s) return '';
-  if (i === 12 || i === 36 || i === 41) return `; hold: ${MOD_NAME[s]} (with any other key)`;
-  return `; hold: ${MOD_NAME[s]}, but only together with a key on the ${isLeft(i) ? 'right' : 'left'} hand or a thumb`;
-};
 const LAYERS = { base: BASE, lower: LOWER, raise: RAISE, adjust: ADJUST };
 const LAYER_NAMES = { base: 'Base', lower: 'LOWER', raise: 'RAISE', adjust: 'ADJUST' };
 const LAYER_NOTES = {
@@ -49,8 +42,8 @@ const SPECIAL_INFO = {
   USB: 'sends keys over the USB cable', BLE: 'sends keys over Bluetooth',
   UNLCK: 'unlocks ZMK Studio to edit the keymap live',
   BT0: 'Bluetooth slot 0', BT1: 'Bluetooth slot 1', BT2: 'Bluetooth slot 2', BT3: 'Bluetooth slot 3', BT4: 'Bluetooth slot 4',
-  Shift: 'Shift modifier (home-row Shift on F / J is usually easier)',
-  'C-a': 'tap: Ctrl+A, the tmux prefix', Esc: 'tap: Esc (vim, Claude interrupt)', Bksp: 'tap: Backspace (tap then hold to repeat)',
+  Shift: 'Shift', Ctrl: 'Control', Option: 'Option',
+  Cmd: 'Command', Esc: 'Esc (vim, Claude interrupt)', Bksp: 'Backspace',
   LOWER: 'hold for numbers, arrows, media', RAISE: 'hold for symbols', ADJUST: 'with the other layer key held: ADJUST layer',
   Mute: 'mute', 'Vol-': 'volume down', 'Vol+': 'volume up', 'Bri-': 'screen brightness down', 'Bri+': 'screen brightness up',
   Prev: 'previous track', Play: 'play / pause', Next: 'next track',
@@ -79,19 +72,17 @@ BASE.forEach((lab, i) => {
   if (s && !(s in MAP)) MAP[s] = { layer: 'base', i, shift: true };
 });
 
-// Chords (Ctrl/Cmd/Option/Shift + key) are tokens like '⌃C', '⌘S', '⇧⇥'. The modifier comes from the
-// home key on the opposite hand to the key itself, like the real home-row mods require.
+// Chords (Ctrl/Cmd/Option/Shift + key) are tokens like '⌃C', '⌘S', '⇧⇥'. MOD_POS says which
+// key to hold for each modifier.
 const CHORD_RE = /^([⌃⌥⇧⌘]+)(.+)$/;
 const isChord = t => CHORD_RE.test(t) && t.length > 1;
 function registerChord(id) {
   if (MAP[id]) return MAP[id];
   const m = CHORD_RE.exec(id); if (!m) return null;
   const key = m[2], mods = [...m[1]];
-  if (id === '⌃A') return (MAP[id] = { layer: 'base', i: 36, chord: true, holds: [], thumbPrefix: true });
   const i = key === '⇥' ? 0 : BASE.indexOf(key);
   if (i < 0) return null;
-  const side = isLeft(i) ? 'r' : 'l';
-  return (MAP[id] = { layer: 'base', i, chord: true, mods, holds: mods.map(s => MOD_POS[s][side]) });
+  return (MAP[id] = { layer: 'base', i, chord: true, mods, holds: mods.map(s => MOD_POS[s]) });
 }
 // keydown -> chord token, or null for plain keys
 function chordToken(e) {
@@ -101,7 +92,7 @@ function chordToken(e) {
   const key = lm ? lm[1] : e.code === 'Tab' ? '⇥' : (e.key.length === 1 ? e.key.toUpperCase() : e.key);
   return (e.ctrlKey ? '⌃' : '') + (e.altKey ? '⌥' : '') + (e.shiftKey ? '⇧' : '') + (e.metaKey ? '⌘' : '') + key;
 }
-const shiftPos = i => isLeft(i) ? MOD_POS['⇧'].r : MOD_POS['⇧'].l;
+const shiftPos = () => MOD_POS['⇧'];
 function holdsFor(m) {
   const h = [];
   if (m.layer === 'lower') h.push(37);
@@ -338,11 +329,11 @@ const LESSONS = [
     gen: n => tok(Array.from({ length: n }, () => pick(COMMON)).join(' ')) },
   { id: 'caps', group: 'Base layer', name: 'Capitals + punctuation', desc: 'Shift, ; : \' " , . < > / ?',
     gen: n => tok(sentences(n)) },
-  { id: 'hrm-caps', group: 'Home-row mods', name: 'Capitals', desc: 'Shift = hold the home key on the OTHER hand: J for left-hand letters, F for right-hand ones',
+  { id: 'hrm-caps', group: 'Speed + shortcuts', name: 'Capitals', desc: 'Hold Shift with the left pinky',
     gen: n => tok(Array.from({ length: n }, () => { const w = pick(COMMON); return Math.random() < 0.65 ? cap(w) : w; }).join(' ')) },
-  { id: 'hrm-rolls', group: 'Home-row mods', name: 'Fast rolls', desc: 'Words full of A S D F J K L at full speed: keep the misfire count at 0',
+  { id: 'hrm-rolls', group: 'Speed + shortcuts', name: 'Fast rolls', desc: 'Words full of A S D F J K L at full speed',
     gen: n => tok(wordsFor(AZ, 'asdfjkl', n).join(' ')) },
-  { id: 'shortcuts', group: 'Home-row mods', name: 'Shortcuts', desc: 'Ctrl / Cmd chords: hold the mod on the opposite hand, tap the key',
+  { id: 'shortcuts', group: 'Speed + shortcuts', name: 'Shortcuts', desc: 'Ctrl = left pinky (caps-lock spot), Cmd = left outer thumb',
     gen: n => drill(SHORTCUTS, Math.round(n * 0.5)) },
   { id: 'numbers', group: 'LOWER (left thumb)', name: 'Numbers', desc: 'Hold LOWER: 1 2 3 4 5 · 6 7 8 9 0',
     gen: n => tok(numbers(Math.round(n * 0.8))) },
@@ -354,7 +345,7 @@ const LESSONS = [
     gen: n => snippets(Math.max(3, Math.round(n / 5))) },
   { id: 'vim', group: 'vim · tmux · Claude', name: 'Vim', desc: 'Motions, text objects, Esc on the pinky, LazyVim <Space> keys',
     gen: n => drill(VIM, n) },
-  { id: 'tmux', group: 'vim · tmux · Claude', name: 'tmux', desc: 'Prefix = tap the left outer thumb (Ctrl+A), then a key. Ctrl+h/j/k/l moves between panes',
+  { id: 'tmux', group: 'vim · tmux · Claude', name: 'tmux', desc: 'Prefix = Ctrl+A, then a key. Ctrl+h/j/k/l moves between panes',
     gen: n => drill(TMUX, Math.round(n * 0.7)) },
   { id: 'claude', group: 'vim · tmux · Claude', name: 'Claude Code', desc: 'Shift+Tab modes, Esc to interrupt, Ctrl+R/G/O, slash commands, ! and @',
     gen: n => drill(CLAUDE, n) },
@@ -454,7 +445,7 @@ function updateBoard() {
     if (isT && target.shift) lab = target.ch;
     const isMod = !!target && target.layer === layer && holdsFor(target).includes(i);
     d.firstChild.textContent = lab;
-    d.children[1].textContent = (layer === 'base' || trans) ? (HOLD_SUB[i] || '') : '';
+    d.children[1].textContent = '';
     d.classList.toggle('trans', trans);
     d.classList.toggle('none', none);
     d.classList.toggle('small', lab.length > 2 || (lab.length === 2 && !/^[A-Z]{2}$/.test(lab) && lab !== 'Fn'));
@@ -522,22 +513,16 @@ function keyName(t) {
   return t;
 }
 const homeKey = i => BASE[i];
-function holdText(sym, pos) {
-  return `hold <b>${esc(homeKey(pos))}</b> (${fingerName(pos)}) as ${MOD_NAME[sym]}`;
+function holdText(pos) {
+  return `hold <b>${esc(homeKey(pos))}</b> (${fingerName(pos)})`;
 }
 function describe(m) {
-  if (m.thumbPrefix) return 'tap the <b>left outer thumb</b>: it sends Ctrl+A, the tmux prefix';
   const parts = [];
   if (m.layer === 'lower') parts.push('hold <b>LOWER</b> (left thumb)');
   if (m.layer === 'raise') parts.push('hold <b>RAISE</b> (right thumb)');
-  if (m.shift) parts.push(holdText('⇧', shiftPos(m.i)));
-  if (m.mods) m.mods.forEach((s, k) => {
-    let alt = '';
-    if (s === '⌃' && isLeft(m.i)) alt = ', or the Esc/Ctrl pinky key';
-    if (s === '⌘') alt = ', or hold the left outer thumb';
-    parts.push(holdText(s, m.holds[k]) + alt);
-  });
-  const what = m.i === 12 ? 'tap the <b>Esc/Ctrl</b> key (caps-lock spot)' : `press with your <b>${fingerName(m.i)}</b>, ${rowName(m.i)}`;
+  if (m.shift) parts.push(holdText(shiftPos()));
+  if (m.holds) m.holds.forEach(i => parts.push(holdText(i)));
+  const what = `press with your <b>${fingerName(m.i)}</b>, ${rowName(m.i)}`;
   parts.push(what);
   return parts.join(' + ');
 }
@@ -548,17 +533,6 @@ function updateHint() {
   const lead = state.started ? '' : 'Start typing; the timer starts on your first key. ';
   h.innerHTML = `${lead}Next: <span class="big">${esc(keyName(t))}</span>: ${describe(MAP[t])}` +
     (state.note ? `<span class="note">${state.note}</span>` : '');
-}
-// A modifier showing up where plain typing was expected = a home-row key was held too long.
-function misfireNote(k, t) {
-  if (isChord(k) && !isChord(t)) {
-    const mods = [...CHORD_RE.exec(k)[1]].map(s => MOD_NAME[s]).join('+');
-    return `Misfire: <b>${esc(k)}</b>. A home-row key was held as ${mods}. Lift each home key before the next key goes down.`;
-  }
-  if (t.length === 1 && t !== k && (t.toUpperCase() === k && /[a-z]/.test(t) || SHIFTED[t] === k)) {
-    return `Misfire: Shift. <b>F</b> or <b>J</b> was held a moment too long before <b>${esc(t)}</b>.`;
-  }
-  return '';
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -639,8 +613,6 @@ function finish() {
   r.innerHTML = `<h3>Drill done.${best}</h3>
     <div class="res-stats"><div><b>${wpm}</b><span>wpm</span></div><div><b>${acc}%</b><span>accuracy</span></div><div><b>${fmtTime(ms)}</b><span>time</span></div></div>
     <div class="res-miss">${missHtml}</div>
-    ${state.misfires ? `<div class="res-mf">Home-row mod misfires: <b>${state.misfires}</b>. Lift home keys sooner when rolling between hands.</div>`
-      : /^hrm-/.test(state.lesson) ? '<div class="res-mf">No home-row mod misfires.</div>' : ''}
     <div class="row"><button class="primary" data-act="next">Next drill <kbd>Enter</kbd></button>
     <button class="plain" data-act="again">Same text again <kbd>R</kbd></button></div>`;
   r.querySelector('[data-act=next]').addEventListener('click', () => newDrill());
@@ -663,9 +635,8 @@ function renderFree() {
     const real = lab === null ? BASE[i] : lab;
     const o = outOf(real);
     big = esc(real === N ? 'nothing' : real);
-    const onBase = lab === null || state.freeLayer === 'base';
     const what = real === N ? 'does nothing on this layer'
-      : (SPECIAL_INFO[real] || (o ? `tap: ${esc(keyName(o))}` : '')) + (onBase ? holdInfo(i) : '');
+      : (SPECIAL_INFO[real] || (o ? `tap: ${esc(keyName(o))}` : ''));
     info = `${LAYER_NAMES[state.freeLayer]} layer, ${fingerName(i)}, ${rowName(i)}: ${what}` +
       (lab === null && state.freeLayer !== 'base' ? ' (same as Base)' : '');
   }
@@ -728,8 +699,7 @@ document.addEventListener('keydown', e => {
     flashFor(k, true);
   } else {
     state.errors++;
-    const mf = misfireNote(k, t);
-    if (mf) { state.misfires++; state.note = mf; } else state.note = '';
+    state.note = '';
     if (state.firstTry) { recordStat(t, true, null); state.runMiss[t] = (state.runMiss[t] || 0) + 1; }
     flashFor(k, false);
     if (flow) { state.marks[state.idx] = 'err'; state.idx++; state.firstTry = true; state.lastT = now; }
