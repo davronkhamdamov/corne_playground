@@ -28,3 +28,7 @@ character that comes out and lights up the layer key you should be holding.
 
 To change the layout, edit the `BASE`, `LOWER`, `RAISE` and `ADJUST` arrays and `MOD_POS` (the modifier keys)
 near the top of `playground.js`.
+
+## Feedback
+
+Report bugs and suggest improvements in [GitHub Issues](https://github.com/davronkhamdamov/corne_playground/issues).

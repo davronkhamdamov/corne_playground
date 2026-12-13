@@ -655,7 +655,7 @@ function onKeyClick(i) {
 const IGNORE = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 'FnLock', 'Dead', 'Unidentified', 'OS', 'Hyper', 'Super']);
 document.addEventListener('keydown', e => {
   const tg = e.target;
-  if (tg && /^(TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return;
+  if (tg && /^(A|TEXTAREA|INPUT|SELECT)$/.test(tg.tagName)) return;
   if (e.isComposing || IGNORE.has(e.key)) return;
   const chord = chordToken(e);
   const drilling = state.lesson === 'free' || (!!state.tokens && !state.done && !state.editing);
