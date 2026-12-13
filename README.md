@@ -2,7 +2,8 @@
 
 A typing trainer for a 42-key Corne (3x6 + 3 thumb keys) with home-row mods and LOWER / RAISE thumb layers,
 tuned for vim, tmux and Claude Code.
-One HTML file with no dependencies: open `index.html` in a browser, or use the GitHub Pages site.
+Open `index.html` in a browser or use the GitHub Pages site. The trainer loads `styles.css` and
+`playground.js` from the same folder and needs no build step or dependencies.
 
 - The on-screen board shows the next key, which layer it's on, and which layer key to hold
 - Lessons: home, top and bottom rows, all letters, common words, capitals + punctuation,
@@ -28,4 +29,4 @@ character that comes out and lights up the layer key you should be holding.
 | ADJUST | LOWER + RAISE | Bluetooth slots, USB/BLE, bootloader, reset, Studio unlock, F1–F12 |
 
 To change the layout, edit the `BASE`, `LOWER`, `RAISE` and `ADJUST` arrays and `HOLD_SUB` (the home-row mods)
-near the top of the script in `index.html`.
+near the top of `playground.js`.
